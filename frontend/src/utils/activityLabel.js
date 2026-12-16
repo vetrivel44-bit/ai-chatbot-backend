@@ -114,3 +114,16 @@ export function summarizeReasoning(reasoning = "") {
   if (!latest) return "";
   return clip(latest.charAt(0).toUpperCase() + latest.slice(1), 60);
 }
+
+// Thinking shorter than this (or this little of it) isn't worth a panel.
+const QUICK_THOUGHT_MS = 3000;
+const QUICK_THOUGHT_CHARS = 400;
+
+/** True when a reply did nothing worth showing as steps: no search, no council, at most a moment's thought. */
+export function isQuickReply({ reasoning = "", durationMs = null, searched = false, searching = false, hasCouncil = false } = {}) {
+  if (searched || searching || hasCouncil) return false;
+  const thought = String(reasoning || "").trim();
+  if (!thought) return true;
+  if (Number(durationMs) > 0) return Number(durationMs) < QUICK_THOUGHT_MS;
+  return thought.length < QUICK_THOUGHT_CHARS;
+}

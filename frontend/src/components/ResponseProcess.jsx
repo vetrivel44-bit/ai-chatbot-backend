@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronRight, CircleCheck, Settings, X } from "lucide-react";
-import { isGenericStatus, summarizeReasoning } from "../utils/activityLabel";
+import { isGenericStatus, isQuickReply, summarizeReasoning } from "../utils/activityLabel";
 import { sourceDomain } from "../lib/sources";
 import SourceFavicon from "./SourceFavicon";
 import "./ResponseProcess.css";
@@ -165,6 +165,10 @@ const ResponseProcess = React.memo(function ResponseProcess({
   }, [reasoning, open, isThinking]);
 
   if (!hasReasoning && !isThinking && !searched && !searching && !working && !hasCouncil && !completed) return null;
+  // A quick reply ("hi", a casual message) did no real work: no search, no
+  // council, and no thinking or only a moment of it. Once its answer starts
+  // the panel goes, so it never claims "Thought for 1s" over small talk.
+  if (answering && !isThinking && isQuickReply({ reasoning, durationMs, searched, searching, hasCouncil })) return null;
   // Working, and nothing yet but the wait: the steps say so.
   const waitingOnly = working && !hasReasoning && !isThinking && !searched && !searching && !hasCouncil;
 
