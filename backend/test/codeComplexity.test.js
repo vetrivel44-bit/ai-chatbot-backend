@@ -13,3 +13,15 @@ test("every system prompt asks for the lowest time complexity in code", async ()
     assert.match(sys, /lowest time complexity/);
   }
 });
+
+// Generated code sometimes came back with missing imports, invented APIs or
+// "..." placeholders. Every prompt asks the model to check its code first.
+test("every system prompt asks for correct, runnable code", async () => {
+  const ctx = { userQuery: "write a python script that reads a csv", memories: [], clock: {} };
+  for (const [mode, extra] of [["chat", {}], ["code", {}], ["chat", { lean: true }], ["chat", { inlineVisuals: false }]]) {
+    const sys = await orchestrator.buildSystemPrompt(mode, { ...ctx, ...extra });
+    assert.match(sys, /# CODE: CORRECT AND RUNNABLE/, `${mode} ${JSON.stringify(extra)}`);
+    assert.match(sys, /never invented ones/);
+    assert.match(sys, /No "\.\.\." or "\/\/ rest of code" placeholders/);
+  }
+});
