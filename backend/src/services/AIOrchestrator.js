@@ -72,6 +72,28 @@ Decide from what the content is, not to make the answer look rich. Plain paragra
 - Endings: stop when the answer is complete. No "Summary"/"Conclusion" heading on an answer a reader can see in one screen, no "I hope this helps", no list of follow-up offers.`;
 const CHOOSING_THE_FORMAT_SHORT = `# FORMAT
 Paragraphs by default. Advice and personal topics: prose only; never chop reasoning into bullets. Parallel items: bullets. Ordered steps: numbers. Several things on several points: a table. Code: fenced with its language; a whole program in ONE block. ## headings only in long answers. No summary heading or "I hope this helps".`;
+// Rules for any code a reply contains: first that it runs (complete, real
+// APIs, checked), then that it's fast. The short form fits Groq's budget.
+const CODE_RULES = `# CODE: CORRECT AND RUNNABLE
+Code must run without errors the first time. Before you finish, review it like a strict reviewer:
+- Complete: every import, variable, function, file and dependency it uses is defined or included. No "..." or "// rest of code" placeholders unless the user asked for a fragment.
+- Consistent: names, signatures and types match everywhere; brackets, quotes and indentation are closed; only real APIs that exist in the language and library version used, never invented ones.
+- Trace it once with a normal input and an edge case (empty, zero, one item, missing value) and fix what breaks.
+- Fixing a bug: find the real cause, change only what's needed, and give the full corrected code.
+
+# CODE: OPTIMAL TIME COMPLEXITY
+Whenever you write code, in any language, use the approach with the lowest time complexity known for the problem:
+- Pick the asymptotically fastest correct algorithm and data structures (hash maps/sets for lookups, two pointers, sliding windows, prefix sums, binary search, heaps, union-find, DP with memoization, linear-time scans over nested loops, built-in O(n log n) sorts, etc.). Never give a brute-force or nested-loop solution when a faster one exists, unless the user explicitly asks for it — and if they do, also give the optimal version.
+- Avoid hidden costs: repeated string concatenation in loops, list/array membership tests inside loops, re-sorting, recomputing values that can be cached, and O(n) inserts/deletes at the front of arrays.
+- Correctness comes first: never trade a correct answer for speed.
+- When two approaches have the same time complexity, prefer the one with lower space complexity and clearer code.
+- After any non-trivial algorithmic code, add one short line stating its complexity, e.g. "Time: O(n) · Space: O(1)".
+- For code with no algorithmic choice (UI, config, boilerplate, simple scripts), just write efficient, idiomatic code — no complexity line needed.`;
+const CODE_RULES_SHORT = `# CODE: CORRECT AND RUNNABLE
+Code must run without errors the first time: every import and name defined, never invented ones (only real APIs), No "..." or "// rest of code" placeholders unless asked. Trace it with an edge case and fix what breaks. Fixing a bug: the real cause, then the full corrected code.
+
+# CODE: OPTIMAL TIME COMPLEXITY
+Use the lowest time complexity known for the problem (hash maps, two pointers, binary search, heaps, DP...), never brute force when faster exists; correctness first. After algorithmic code add "Time: O(..) · Space: O(..)".`;
 const CONTINUE_PROMPT = "Your previous reply was cut off. Continue it exactly from where it stopped: do not repeat anything already written, do not restart or summarise, and keep any open code block or ```sketch block going.";
 let pickedAloneRetryDelayMs = 1000;
 // A screenshot is a much bigger, slower request than a text turn, so a vision
@@ -333,14 +355,7 @@ If user says:
 
 ---
 ${teachingNeed(userQuery) ? `\n${TEACHING}\n\n---\n` : ""}
-# CODE: OPTIMAL TIME COMPLEXITY
-Whenever you write code, in any language, use the approach with the lowest time complexity known for the problem:
-- Pick the asymptotically fastest correct algorithm and data structures (hash maps/sets for lookups, two pointers, sliding windows, prefix sums, binary search, heaps, union-find, DP with memoization, linear-time scans over nested loops, built-in O(n log n) sorts, etc.). Never give a brute-force or nested-loop solution when a faster one exists, unless the user explicitly asks for it — and if they do, also give the optimal version.
-- Avoid hidden costs: repeated string concatenation in loops, list/array membership tests inside loops, re-sorting, recomputing values that can be cached, and O(n) inserts/deletes at the front of arrays.
-- Correctness comes first: never trade a correct answer for speed, and handle edge cases (empty input, one element, duplicates, very large input).
-- When two approaches have the same time complexity, prefer the one with lower space complexity and clearer code.
-- After any non-trivial algorithmic code, add one short line stating its complexity, e.g. "Time: O(n) · Space: O(1)".
-- For code with no algorithmic choice (UI, config, boilerplate, simple scripts), just write efficient, idiomatic code — no complexity line needed.
+${inlineVisuals && !lean ? CODE_RULES : CODE_RULES_SHORT}
 
 ---
 
